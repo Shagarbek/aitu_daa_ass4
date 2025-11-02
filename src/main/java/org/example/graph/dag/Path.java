@@ -13,8 +13,6 @@ public class Path {
         this.metrics = metrics;
     }
 
-
-    //shortest path
     public Result shortestPathsFrom(String source, List<String> topoOrder) {
         metrics.startTimer();
         Map<String, Long> dist = new HashMap<>();
@@ -22,7 +20,6 @@ public class Path {
         for (String v : adj.keySet()) dist.put(v, Long.MAX_VALUE);
         dist.put(source, 0L);
 
-        //process nodes in topo order
         boolean seenSource = false;
         for (String u : topoOrder) {
             if (!seenSource && u.equals(source)) seenSource = true;
@@ -43,7 +40,6 @@ public class Path {
         return new Result(dist, parent, metrics.getTimeMs());
     }
 
-    //longest path
     public Result longestPathsFrom(String source, List<String> topoOrder) {
         metrics.startTimer();
         Map<String, Long> dist = new HashMap<>();

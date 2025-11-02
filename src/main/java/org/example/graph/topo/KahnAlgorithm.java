@@ -16,7 +16,6 @@ public class KahnAlgorithm {
 
     public Optional<List<String>> topoSort() {
         metrics.startTimer();
-        //compute indegree
         Map<String, Integer> indeg = new HashMap<>();
         for (String v : adj.keySet()) indeg.put(v, 0);
         for (var kv : adj.entrySet()) {
@@ -46,7 +45,6 @@ public class KahnAlgorithm {
             }
         }
         metrics.stopTimer();
-        //if order covers all vertices -> DAG. else cycle present.
         if (order.size() != indeg.size()) {
             return Optional.empty();
         }

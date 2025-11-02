@@ -10,14 +10,11 @@ import org.example.graph.topo.KahnAlgorithm;
 import org.example.io.Input;
 import org.example.io.Output;
 import org.example.metrics.Metrics;
-
 import java.io.File;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.util.*;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
 
     private static final String INPUT_PATH = "data/input.json";
@@ -26,7 +23,7 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
-        // === 1. Load input data ===
+        //инпут дата прочитаем
         ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
         Input input = mapper.readValue(new File(INPUT_PATH), Input.class);
         if (input.graphs == null || input.graphs.isEmpty()) {
@@ -36,11 +33,11 @@ public class Main {
 
         List<Output.Result> allResults = new ArrayList<>();
 
-        // === 2. Process each graph ===
+        //с каждым графом работаем типо
         for (var gEntry : input.graphs) {
             Graph g = new Graph(gEntry.nodes, gEntry.edges);
 
-            // === 1. SCC (Tarjan) ===
+            //SCC тариян
             Metrics sccMetrics = new Metrics();
             Tarjan tarjan = new Tarjan(g, sccMetrics);
             List<List<String>> sccs = tarjan.run();
@@ -48,7 +45,7 @@ public class Main {
             Set<String> all = new HashSet<>();
             for (List<String> comp : sccs) all.addAll(comp);
 
-            // === 2. Build Condensation Graph ===
+            //Build Condensation Graph
             Map<String, Integer> compIndex = new HashMap<>();
             for (int i = 0; i < sccs.size(); i++) {
                 for (String v : sccs.get(i)) compIndex.put(v, i);
@@ -62,13 +59,13 @@ public class Main {
                     condAdj.get("C" + u).add(new Edge("C" + u, "C" + v, e.getWeight()));
             }
 
-            // === Build SCC label map (C0, C1, ...) ===
+            //Build SCC label map
             Map<String, List<String>> sccLabels = new LinkedHashMap<>();
             for (int i = 0; i < sccs.size(); i++) {
                 sccLabels.put("C" + i, sccs.get(i));
             }
 
-            // === 3. Topological Sort (Kahn) ===
+            //Topological Sort Кан
             Metrics topoMetrics = new Metrics();
             KahnAlgorithm topo = new KahnAlgorithm(condAdj, topoMetrics);
             Optional<List<String>> orderOpt = topo.topoSort();
@@ -77,12 +74,9 @@ public class Main {
             List<String> topoOrder = orderOpt.get();
             String source = topoOrder.get(0);
 
-            // === 4. Shortest and Longest Paths (DAG SP) ===
-            // Shortest paths
+            // Шорт и лонг путь
             Path dagSP = new Path(condAdj, new Metrics());
             Path.Result shortest = dagSP.shortestPathsFrom(source, topoOrder);
-
-            // Longest paths
             Path dagSP2 = new Path(condAdj, new Metrics());
             Path.Result longest = dagSP2.longestPathsFrom(source, topoOrder);
 
@@ -90,7 +84,6 @@ public class Main {
             List<String> shortestExample = shortest.reconstructPath(source, target);
             List<String> longestExample = longest.reconstructPath(source, target);
 
-            // === Collect data for analysis ===
             Output.DagResult dagResult = new Output.DagResult(
                     shortest.distances,
                     longest.distances,
@@ -112,10 +105,8 @@ public class Main {
                     gEntry.id, sccs.size(), condAdj.size(), sccMetrics.getTimeMs());
         }
 
-        // === 3. Write output JSON ===
         mapper.writeValue(new File(OUTPUT_JSON_PATH), new Output(allResults));
 
-        // === 4. Write CSV ===
         try (PrintWriter pw = new PrintWriter(new FileWriter(OUTPUT_CSV_PATH))) {
             pw.println("GraphID,Vertices,Edges,SCCs,ShortestTime(ms),LongestTime(ms)");
             for (Output.Result r : allResults) {
